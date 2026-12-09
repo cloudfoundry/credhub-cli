@@ -6,8 +6,6 @@ import (
 	"net"
 	"net/http"
 	"time"
-
-	proxy "github.com/cloudfoundry/socks5-proxy"
 )
 
 // Client provides an unauthenticated http.Client to the CredHub server
@@ -48,7 +46,7 @@ func httpsClient(insecureSkipVerify bool, rootCAs *x509.CertPool, cert *tls.Cert
 	var dialer = SOCKS5DialFuncFromEnvironment((&net.Dialer{
 		Timeout:   30 * time.Second,
 		KeepAlive: 30 * time.Second,
-	}).Dial, proxy.NewSocks5Proxy(proxy.NewHostKey(), nil, 30*time.Second))
+	}).Dial, newSSHProxyDialer(defaultKnownHostsFiles()))
 
 	client.Transport = &http.Transport{
 		TLSClientConfig: &tls.Config{

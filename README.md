@@ -51,4 +51,10 @@ To see the API calls made by each CLI command, `export CREDHUB_DEBUG=true`.
 
 By default, the CLI stores its configuration (`config.json`) in a `.credhub` directory inside the current user's home directory (`$HOME` on Linux/macOS, `%USERPROFILE%` on Windows). Set `CREDHUB_HOME` to override this and store the configuration under a different directory instead.
 
+#### Proxy (CREDHUB_PROXY):
+
+To reach CredHub through an SSH jumpbox, set `CREDHUB_PROXY` to `ssh+socks5://<user>@<jumpbox-host>:<port>?private-key=<path-to-private-key>`, the form `bbl print-env` emits.
+
+The CLI verifies the jumpbox host key against `~/.ssh/known_hosts` and `/etc/ssh/ssh_known_hosts`, the same files OpenSSH uses. If the jumpbox has no entry, the CLI connects without verifying it; it never writes to known_hosts. If the recorded key does not match, which is common after bbl recreates the jumpbox, the connection fails. If you trust the new jumpbox, remove the old entry with `ssh-keygen -R <host>` and connect again.
+
 [1]:https://docs.cloudfoundry.org/api/credhub/
