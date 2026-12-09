@@ -51,4 +51,15 @@ To see the API calls made by each CLI command, `export CREDHUB_DEBUG=true`.
 
 By default, the CLI stores its configuration (`config.json`) in a `.credhub` directory inside the current user's home directory (`$HOME` on Linux/macOS, `%USERPROFILE%` on Windows). Set `CREDHUB_HOME` to override this and store the configuration under a different directory instead.
 
+#### Proxy (CREDHUB_PROXY):
+
+To reach CredHub through an SSH jumpbox, set `CREDHUB_PROXY` to `ssh+socks5://<user>@<jumpbox-host>:<port>?private-key=<path-to-private-key>`. This is the form `bbl print-env` emits. The user defaults to `jumpbox` if omitted.
+
+The CLI checks the jumpbox host key against `~/.ssh/known_hosts` and `/etc/ssh/ssh_known_hosts`, the same files `bbl ssh --jumpbox` and OpenSSH use. A file that does not exist is skipped.
+
+- **Unknown host:** if neither file has an entry for the jumpbox, the CLI connects without verifying the key and without a warning. It never prompts and never writes to known_hosts. To get verification, record the key first, for example by connecting once with `bbl ssh --jumpbox` or `ssh`.
+- **Changed key or `@revoked` entry:** the connection fails. A changed key is common after bbl recreates the jumpbox. If you trust the new jumpbox, remove the old entry with `ssh-keygen -R <host>` when the port is 22, for example `ssh-keygen -R 10.0.0.6`, or with `ssh-keygen -R "[host]:port"` otherwise, for example `ssh-keygen -R "[127.0.0.1]:2222"`. Keep the quotes, because zsh globs unquoted brackets. `ssh-keygen -R` edits `~/.ssh/known_hosts` by default. If the error's `Conflicting entry:` line names another file, add `-f <that file>`, for example `ssh-keygen -R <host> -f /etc/ssh/ssh_known_hosts` (the system file may need `sudo`). Do not remove a `@revoked` entry: a revoked key may mean the host is compromised.
+- **Unreadable file or no valid entries:** the connection fails if a file exists but cannot be read, or if it has lines but none parse. The error names the file. Malformed lines are skipped when the file has at least one valid entry.
+- **`@cert-authority` lines:** these are ignored. A host covered only by them is treated as unknown, so the CLI connects without verifying the key.
+
 [1]:https://docs.cloudfoundry.org/api/credhub/
